@@ -1,0 +1,933 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>My Book</title>
+<meta name="claude:search" content="A book reading app where you add your own EPUB, PDF or text files and read them page by page, with reading themes, a page curl flip, font size, bookmarks, highlights, notes, read aloud and a daily reading goal. An e-book reader in the style of Kindle, with a Hinglish interface.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Literata:ital,wght@0,400;0,600;1,400&family=Noto+Serif+Devanagari:wght@400;600&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
+<style>
+/* Layout: a bookshelf home and a full-screen paged reader */
+:root{--bg:#f3f4f0;--card:#fff;--ink:#1c2320;--mut:#57615c;--line:#d9ded6;--accent:#2e3f8f;--on:#fff;--ribbon:#b93b27;--ui:'Hind',system-ui,sans-serif;--disp:'Tiro Devanagari Hindi',Literata,Georgia,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141e;--card:#1a1f2d;--ink:#e7e5de;--mut:#9ba2b1;--line:#2d3345;--accent:#a3b0f5;--on:#121628;--ribbon:#ea7a63;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141e;--card:#1a1f2d;--ink:#e7e5de;--mut:#9ba2b1;--line:#2d3345;--accent:#a3b0f5;--on:#121628;--ribbon:#ea7a63;color-scheme:dark}
+:root[data-mode="light"]{--bg:#f3f4f0;--card:#fff;--ink:#1c2320;--mut:#57615c;--line:#d9ded6;--accent:#2e3f8f;--on:#fff;--ribbon:#b93b27;color-scheme:light}
+:root[data-mode="dark"]{--bg:#11141e;--card:#1a1f2d;--ink:#e7e5de;--mut:#9ba2b1;--line:#2d3345;--accent:#a3b0f5;--on:#121628;--ribbon:#ea7a63;color-scheme:dark}
+.mode svg{width:20px;height:20px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mode .sun,:root[data-mode="dark"] .mode .moon{display:none}
+:root[data-mode="dark"] .mode .sun{display:inline}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:7px;padding:6px 12px;min-height:38px}
+button.pri{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.wrap{max-width:960px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+h1{font:400 32px/1.3 var(--disp);margin:0}
+h1 small{font:400 14px var(--ui);color:var(--mut);margin-left:10px}
+h2{font:400 21px/1.35 var(--disp);margin:0 0 12px}
+.today{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:14px 0 22px;color:var(--mut)}
+.today b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1;min-width:120px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.cont{display:flex;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:28px}
+.cont .cover{width:96px;flex:none}
+.cont .cover span{font-size:14px}
+.cont>div{min-width:0;flex:1}
+.cont p{margin:0 0 10px;color:var(--mut)}
+.cont .bar{margin-bottom:12px;max-width:320px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 18px}
+.book{min-width:0}
+.cover{aspect-ratio:2/3;width:100%;border:0;border-radius:3px 8px 8px 3px;padding:16px 12px 12px 20px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#f8f1df;position:relative;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.cover::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:rgba(255,224,150,.55)}
+.cover span{font:400 18px/1.4 var(--disp);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.cover em{font-style:normal;font-size:12px;opacity:.85}
+.cover.read::after{content:"";position:absolute;right:12px;top:0;width:12px;height:30px;background:#e0533b;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-top:6px}
+.meta button{border:0;min-height:30px;padding:2px 6px;font-size:13px}
+.tip{margin-top:36px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--mut)}
+.tip a{color:var(--accent)}
+body.drag{outline:3px dashed var(--accent);outline-offset:-8px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;width:min(440px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(10,12,20,.55)}
+textarea,input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-bottom:8px}
+input[type=file]{max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.end{justify-content:flex-end;margin-top:10px}
+.msg{color:var(--ribbon);min-height:1.5em;margin:6px 0 0}
+
+#reader{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--rbg);color:var(--rink);padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}
+#reader[data-rt=paper]{--gloss:rgba(255,255,255,.75);--rbg:#fbfaf6;--rink:#22221f;--rmut:#6a6962;--rline:#e3e1d9;--rcard:#fff;--racc:#2e3f8f}
+#reader[data-rt=sepia]{--gloss:rgba(255,255,255,.5);--rbg:#f0e4c9;--rink:#3d2f1b;--rmut:#776649;--rline:#d8c7a3;--rcard:#f8efda;--racc:#8a3b20}
+#reader[data-rt=night]{--gloss:rgba(255,255,255,.09);--rbg:#151a27;--rink:#d0d1d8;--rmut:#8f95a8;--rline:#2b3246;--rcard:#1d2334;--racc:#a3b0f5}
+#reader[data-rt=black]{--gloss:rgba(255,255,255,.08);--rbg:#000;--rink:#bcbcbc;--rmut:#7d7d7d;--rline:#242424;--rcard:#111;--racc:#9fabea}
+#reader button{border-color:var(--rline)}
+#reader button[aria-pressed=true]{color:var(--racc);border-color:var(--racc);font-weight:600}
+.rbar{display:flex;align-items:center;gap:2px;padding:5px max(8px,env(safe-area-inset-right,0px)) 5px max(8px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--rline)}
+.rbar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--rmut);padding:0 6px}
+.rbar button{border:0;min-width:34px;padding:4px 5px}
+.rbar svg{width:20px;height:20px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#bm[aria-pressed=true] svg{fill:currentColor}
+#stage{flex:1;min-height:0;padding:22px max(22px,env(safe-area-inset-right,0px)) 8px max(22px,env(safe-area-inset-left,0px));touch-action:none;overflow:hidden}
+#view{height:100%;max-width:640px;margin:0 auto;overflow:hidden}
+.flow{column-fill:auto;font-family:var(--bf);font-size:var(--fs);line-height:var(--lh);overflow-wrap:break-word}
+.flow p{margin:0 0 .8em;white-space:pre-line}
+.flow h3{font-size:1.32em;font-weight:600;line-height:1.4;margin:0 0 .8em;break-after:avoid;text-wrap:balance}
+.flow blockquote{margin:0 0 .8em;padding-left:1em;border-left:2px solid var(--rline);font-style:italic;white-space:pre-line}
+.flow pre{white-space:pre-wrap;font-size:.85em}
+.flow img{display:block;margin:0 auto .8em;max-width:100%;max-height:var(--ph);object-fit:contain;break-inside:avoid}
+mark{color:inherit;border-radius:2px;cursor:pointer}
+.y{background:rgba(240,190,30,.4)}.g{background:rgba(70,175,105,.36)}.p{background:rgba(230,85,135,.32)}
+.say{background:color-mix(in srgb,var(--racc) 15%,transparent)}
+.info{text-align:center;font-size:13px;color:var(--rmut);font-variant-numeric:tabular-nums;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rfoot{display:flex;align-items:center;gap:10px;padding:4px 12px 8px;max-width:680px;width:100%;margin:0 auto}
+.rfoot input{flex:1;min-width:0;accent-color:var(--racc)}
+.rfoot button{min-width:46px;font-size:20px;line-height:1}
+#reader.zen .rbar,#reader.zen .rfoot{visibility:hidden}
+#side{position:absolute;top:calc(env(safe-area-inset-top,0px) + 49px);right:0;bottom:0;width:min(370px,100%);background:var(--rcard);border-left:1px solid var(--rline);display:flex;flex-direction:column;z-index:3;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:-10px 0 30px rgba(0,0,0,.18)}
+#sidehead{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--rline)}
+#sidehead button{padding:4px 9px;font-size:14px}
+#sidehead button:last-child{margin-left:auto}
+#sidebody{overflow:auto;padding:12px 14px;flex:1}
+.item{display:flex;gap:4px;align-items:flex-start;border-bottom:1px solid var(--rline);padding:3px 0}
+.item button:first-child{flex:1;min-width:0;text-align:left;border:0;overflow-wrap:anywhere;white-space:pre-line}
+.item button+button{border:0;color:var(--rmut)}
+.set{margin:0 0 16px}
+.set>div:first-child{color:var(--rmut);font-size:14px;margin-bottom:5px}
+.q{border-left:3px solid var(--racc);padding-left:10px;color:var(--rmut);margin:0 0 12px;overflow-wrap:anywhere}
+.me{font-weight:600;margin:12px 0 6px}
+.ans{white-space:pre-wrap;overflow-wrap:anywhere}
+#side input[type=text]{background:var(--rbg);border-color:var(--rline);margin:0;flex:1;width:auto;min-width:0}
+#pop{position:fixed;z-index:4;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--rcard);border:1px solid var(--rline);border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 20px)}
+#reader #pop .dot{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0}
+#stage{position:relative}
+#curl{position:absolute;top:0;z-index:2;overflow:hidden;pointer-events:none}
+#curl>*,#curl .flap,#curl .shade{position:absolute;inset:0}
+#curl .face{background:var(--rbg);overflow:hidden}
+#curl .win{position:absolute;overflow:hidden}
+#curl .lift{filter:drop-shadow(0 0 11px rgba(0,0,0,.3))}
+#curl .flap{background:var(--rcard);transform-origin:0 0}
+#curl .flap .win{opacity:.1}
+#ear{position:absolute;right:max(0px,calc(50% - 342px));bottom:0;width:26px;height:26px;cursor:grab;background:linear-gradient(135deg,var(--rline),var(--rcard) 50%,rgba(0,0,0,.14) 50%,transparent 70%)}
+#unzoom{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:2;background:var(--rcard);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+</style>
+
+<div id="home" class="wrap">
+  <header class="top"><h1>My Book</h1><div class="row"><button class="mode" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></g></svg></button><button class="pri" id="add">+ Add book</button></div></header>
+  <div class="today"><span id="today"></span><div class="bar"><i id="goalbar"></i></div><label>Roz ka goal <select id="goal"></select></label></div>
+  <section id="cont"></section>
+  <h2>Meri kitaabein</h2>
+  <div class="shelf" id="shelf"></div>
+  <p class="tip">Muft kitaabein <a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a> se EPUB download karke yahan jod sakte ho. <span id="sync">Kitaabein aur progress is browser mein save hote hain.</span></p>
+</div>
+
+<div id="reader" data-rt="paper" hidden>
+  <div class="rbar">
+    <button id="back" aria-label="Library par wapas"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="t" id="rtitle"></span>
+    <button id="toc" aria-label="Chapters, bookmarks aur highlights"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="bm" aria-label="Is panne par bookmark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+    <button id="tts">Suno</button>
+    <button id="askbtn" hidden>Poochho</button>
+    <button class="mode" aria-label="Dark mode"><svg viewBox="0 0 24 24"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></g></svg></button>
+    <button id="aa" aria-label="Font aur rang">Aa</button>
+  </div>
+  <div id="stage"><div id="view"><article id="flow" class="flow"></article></div><div id="ear" aria-hidden="true"></div></div>
+  <button id="unzoom" hidden>Reset zoom</button>
+  <div class="info" id="info"></div>
+  <div class="rfoot"><button id="prev" aria-label="Pichla panna">‹</button><input type="range" id="slider" min="0" value="0" aria-label="Panna chuno"><button id="next" aria-label="Agla panna">›</button></div>
+  <aside id="side" hidden><div id="sidehead"></div><div id="sidebody"></div></aside>
+  <div id="pop" hidden></div>
+</div>
+<dialog id="dlg"></dialog>
+
+<script>
+try { const m = localStorage.getItem('panna-mode'); if (m) document.documentElement.dataset.mode = m; } catch {}
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null && k !== false)); return n; };
+const nice = m => Object.assign(new Error(m), { nice: m });
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+const reader = $('#reader'), flow = $('#flow'), view = $('#view'), stage = $('#stage'), pop = $('#pop'), side = $('#side'), dlg = $('#dlg');
+const GAP = 48;
+
+/* ---------- sample book (original) ---------- */
+const chap = (title, text) => ({ title, blocks: [{ t: 'h', x: title }, ...text.trim().split('\n').map(x => ({ t: 'p', x }))] });
+const SAMPLE = {
+  meta: { id: 'sample-neem', title: 'नीम के नीचे पुस्तकालय', author: 'नमूना कहानी', sample: true, added: 0 },
+  content: { chapters: [
+    chap('खाली अलमारी', `गाँव के स्कूल में एक अलमारी थी, जिसमें किताबें कम और धूल ज़्यादा थी। दस साल की मीरा रोज़ छुट्टी के बाद उसके सामने खड़ी होती और शीशे के पीछे झाँकती।
+"इसकी चाबी किसके पास है?" एक दिन उसने पूछ ही लिया।
+हरि चाचा, जो स्कूल की घंटी बजाते थे, हँसे। "चाबी तो मेरे पास है, बिटिया। पर पढ़ने वाला कोई नहीं था, इसलिए कभी खोली नहीं।"
+"अब है," मीरा ने कहा।
+चाचा ने कुछ देर उसे देखा, फिर कमर से चाबियों का गुच्छा निकाला। ताला जंग खा चुका था। तीसरी कोशिश में वह खुला, तो भीतर से पुराने काग़ज़ की महक आई।
+मीरा ने सबसे पतली किताब उठाई, ताकि शाम होने से पहले पूरी कर सके।`),
+    chap('नीम की छाँव', `अलमारी में सिर्फ़ ग्यारह किताबें थीं। मीरा ने नौ दिन में सब पढ़ लीं। दसवें दिन वह उन्हें लेकर नीम के पेड़ के नीचे बैठ गई और छोटे बच्चों को ज़ोर से पढ़कर सुनाने लगी।
+पहले दिन तीन बच्चे आए। हफ़्ते भर में पंद्रह हो गए। फिर उनकी माँएँ भी काम निपटाकर किनारे बैठने लगीं।
+"किताबें तो ख़त्म हो गईं," एक शाम मीरा ने उदास होकर कहा।
+भीड़ के पीछे से बूढ़ी काकी बोलीं, "मेरे पास कहानियाँ हैं। लिखी हुई नहीं, याद की हुई।"
+सब मुड़कर उन्हें देखने लगे। काकी को आज तक किसी ने इतना बोलते नहीं सुना था।`),
+    chap('बारहवीं किताब', `उस गर्मी मीरा ने एक कोरी कॉपी ली। काकी बोलतीं, मीरा लिखती। जहाँ कोई शब्द समझ न आता, वह रुककर पूछती, और काकी उसका मतलब एक और कहानी सुनाकर बतातीं।
+बरसात आने तक कॉपी भर गई। हरि चाचा ने उस पर मोटे अक्षरों में लिखा: "काकी की कहानियाँ"।
+फिर उन्होंने अलमारी खोली और उसे ग्यारह किताबों के बगल में रख दिया।
+"अब बारह हुईं," उन्होंने कहा।
+मीरा ने अलमारी बंद की, पर इस बार ताला नहीं लगाया।`)
+  ] }
+};
+
+/* ---------- storage: this browser, plus private account sync for progress ---------- */
+const mem = new Map();
+const idb = new Promise(res => { try { const r = indexedDB.open('panna', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
+async function kv(mode, key, val) {
+  const d = await idb;
+  if (!d) { if (mode === 'set') mem.set(key, val); if (mode === 'del') mem.delete(key); return mem.get(key); }
+  return new Promise((res, rej) => {
+    const tx = d.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite'), s = tx.objectStore('kv');
+    const q = mode === 'get' ? s.get(key) : mode === 'set' ? s.put(val, key) : s.delete(key);
+    tx.oncomplete = () => res(q.result); tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+const keep = (k, v) => kv('set', k, v).catch(() => {});
+let books = [], states = {}, R = null, col = null;
+const stats = { days: {}, goal: 15 }, prefs = { mode: null, font: 'lit', fs: 19, lh: 1.7 };
+const queue = {}, busy = {}, timers = {};
+function push(id, data) { if (!col) return; queue[id] = data; if (!busy[id]) drain(id); }
+async function drain(id) {
+  busy[id] = true;
+  while (queue[id]) { const d = queue[id]; delete queue[id]; try { await col.doc(id).set(d); } catch { $('#sync').textContent = 'Account sync abhi nahi ho paya. Progress is browser mein save hai.'; } }
+  busy[id] = false;
+}
+async function connect() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const uid = await user?.id();
+    if (!db || !uid) return;
+    const c = db.collection('data/users/' + uid), snap = await c.get();
+    col = c;
+    for (const d of snap.docs) {
+      const v = JSON.parse(JSON.stringify(d.data()));
+      if (d.id === 'stats') { for (const k in v.days) stats.days[k] = Math.max(stats.days[k] || 0, v.days[k]); stats.goal = v.goal || stats.goal; }
+      else if ((v.u || 0) > (states[d.id]?.u || 0)) { states[d.id] = v; if (R?.id === d.id) openBook(d.id); }
+    }
+    keep('states', states); keep('stats', stats);
+    $('#sync').textContent = 'Kitaabein is browser mein rehti hain. Progress, bookmarks aur highlights aapke account mein private sync hote hain.';
+    if (!R) renderHome();
+  } catch {}
+}
+
+/* ---------- home ---------- */
+const COLORS = ['#2e3f8f', '#8e2f22', '#24594a', '#83540a', '#1d5b6e', '#5b2d5e'];
+const allBooks = () => [...books, ...(prefs.hideSample ? [] : [SAMPLE.meta])];
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const pctOf = id => Math.round((states[id]?.pct || 0) * 100);
+function cover(m) {
+  const b = el('button', { className: 'cover' + (states[m.id]?.pct ? ' read' : ''), onclick: () => openBook(m.id) }, el('span', { textContent: m.title }), el('em', { textContent: m.author || '' }));
+  b.style.background = COLORS[hash(m.title) % COLORS.length];
+  return b;
+}
+function renderHome() {
+  const when = m => states[m.id]?.last || m.added;
+  const list = allBooks().sort((a, b) => when(b) - when(a));
+  $('#shelf').replaceChildren(...list.map(m => el('div', { className: 'book' }, cover(m),
+    el('div', { className: 'meta' }, el('span', { textContent: pctOf(m.id) + '% padha' }), el('button', { textContent: 'Hatao', onclick: () => confirmDelete(m) })))));
+  if (!list.length) $('#shelf').append(el('p', { textContent: 'Abhi koi kitab nahi hai. "Add book" se pehli kitab laao.' }));
+  const last = list.find(m => states[m.id]?.last);
+  $('#cont').replaceChildren();
+  if (last) {
+    const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = pctOf(last.id) + '%';
+    $('#cont').append(el('div', { className: 'cont' }, cover(last), el('div', {},
+      el('h2', { textContent: last.title }), el('p', { textContent: pctOf(last.id) + '% ho gaya' }), bar,
+      el('button', { className: 'pri', textContent: 'Aage padho', onclick: () => openBook(last.id) }))));
+  }
+  const mins = Math.floor((stats.days[dayKey(new Date())] || 0) / 60);
+  const d = new Date(); let streak = 0;
+  if (!(stats.days[dayKey(d)] >= 60)) d.setDate(d.getDate() - 1);
+  while (stats.days[dayKey(d)] >= 60) { streak++; d.setDate(d.getDate() - 1); }
+  $('#today').replaceChildren('Aaj ', el('b', { textContent: `${mins} / ${stats.goal} min` }), '  ·  Lagataar ', el('b', { textContent: `${streak} din` }));
+  $('#goalbar').style.width = Math.min(100, mins / stats.goal * 100) + '%';
+  $('#goal').value = stats.goal;
+}
+function confirmDelete(m) {
+  dlg.replaceChildren(el('h2', { textContent: 'Kitab hatayein?' }), el('p', { textContent: `"${m.title}" aur uske bookmarks, highlights hat jayenge.` }),
+    el('div', { className: 'row end' }, el('button', { textContent: 'Rehne do', onclick: () => dlg.close() }),
+      el('button', { className: 'pri', textContent: 'Hatao', onclick: async () => {
+        if (m.sample) { prefs.hideSample = true; keep('prefs', prefs); }
+        else { books = books.filter(b => b.id !== m.id); await keep('books', books); kv('del', 'c:' + m.id).catch(() => {}); }
+        clearTimeout(timers[m.id]); delete states[m.id]; keep('states', states); col?.doc(m.id).delete().catch(() => {});
+        dlg.close(); renderHome();
+      } })));
+  dlg.showModal();
+}
+
+/* ---------- adding books ---------- */
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+const loading = {};
+const load = src => loading[src] ||= new Promise((res, rej) => document.head.append(el('script', { src, onload: res, onerror: () => { delete loading[src]; rej(nice('Zaroori tool load nahi hua. Internet check karke dobara try karo.')); } })));
+
+function openAdd() {
+  const file = el('input', { type: 'file', id: 'file', accept: '.epub,.pdf,.txt,.md' });
+  const title = el('input', { type: 'text', id: 'ptitle', placeholder: 'Naam (kitab ya lekh ka)' });
+  const text = el('textarea', { id: 'ptext', rows: 5, placeholder: 'Text yahan paste karo' });
+  const msg = el('p', { className: 'msg', id: 'addmsg', role: 'status' });
+  file.onchange = () => file.files[0] && importFile(file.files[0]);
+  dlg.replaceChildren(el('h2', { textContent: 'Add book' }), el('p', { textContent: 'EPUB, PDF ya TXT file chuno' }), file,
+    el('p', { textContent: 'Ya text paste karo' }), title, text, msg,
+    el('div', { className: 'row end' }, el('button', { textContent: 'Band karo', onclick: () => dlg.close() }),
+      el('button', { className: 'pri', textContent: 'Text jodo', onclick: () => {
+        if (!text.value.trim()) return msg.textContent = 'Pehle text paste karo.';
+        addBook(parseText(text.value, title.value.trim() || 'Mera lekh')).catch(e => msg.textContent = e.nice || 'Jod nahi paya. Dobara try karo.');
+      } })));
+  if (!dlg.open) dlg.showModal();
+}
+async function importFile(f) {
+  openAdd();
+  const msg = $('#addmsg'); msg.textContent = 'Kitab khol raha hoon…';
+  try {
+    const ext = f.name.split('.').pop().toLowerCase(), name = f.name.replace(/\.[^.]+$/, '');
+    if (f.size > 60e6) throw nice('File 60 MB se badi hai.');
+    if (ext === 'epub') await addBook(await parseEpub(f, name));
+    else if (ext === 'pdf') await addBook(await parsePdf(f, name, msg));
+    else if (ext === 'txt' || ext === 'md') await addBook(parseText(await readText(f), name));
+    else throw nice('Ye format nahi chalta. EPUB, PDF ya TXT file do.');
+  } catch (e) { console.error(e); msg.textContent = e.nice || 'Ye file khul nahi payi. Doosri file try karo.'; }
+}
+async function addBook({ title, author, chapters }) {
+  chapters = chapters.filter(c => c.blocks.length);
+  if (!chapters.length) throw nice('Is file mein padhne layak text nahi mila.');
+  const all = chapters.map(c => c.blocks.map(b => b.x || '').join(' ')).join(' ');
+  const id = 'b' + hash(title + all.slice(0, 3000)).toString(36) + '-' + all.length;
+  await kv('set', 'c:' + id, { chapters });
+  books = [{ id, title, author, added: Date.now() }, ...books.filter(b => b.id !== id)];
+  await kv('set', 'books', books);
+  dlg.close(); renderHome(); openBook(id);
+}
+async function readText(f) {
+  const buf = new Uint8Array(await f.arrayBuffer());
+  if (buf[0] === 0xFF && buf[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if (buf[0] === 0xFE && buf[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+const HEAD = /^(#{1,3}\s+\S.*|(chapter|part|adhyay|अध्याय|भाग)\s+([0-9०-९]+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस)(?=$|[\s.:—–-]).{0,60})$/i;
+function parseText(raw, title) {
+  raw = raw.replace(/\r\n?/g, '\n');
+  const lines = raw.split('\n'), wrapped = lines.filter(l => !l.trim()).length > lines.length * .08;
+  const paras = (wrapped ? raw.split(/\n[ \t]*\n/) : lines).flatMap(p => {
+    p = p.trim(); if (!p) return [];
+    const m = p.split('\n');
+    return m.length > 1 && HEAD.test(m[0].trim()) ? [m[0].trim(), m.slice(1).join(' ').trim()] : [p.replace(/\s*\n\s*/g, ' ')];
+  });
+  const chapters = []; let cur;
+  for (const p of paras) {
+    const head = HEAD.test(p) && p.length < 90, x = head ? p.replace(/^#+\s*/, '') : p;
+    if (head || !cur || cur.blocks.length >= 150) chapters.push(cur = { title: head ? x : '', blocks: [] });
+    cur.blocks.push({ t: head ? 'h' : 'p', x });
+  }
+  chapters.forEach((c, i) => c.title ||= chapters.length > 1 ? 'Bhag ' + (i + 1) : title);
+  return { title, author: '', chapters };
+}
+async function parseEpub(file, name) {
+  await load(CDN + 'jszip/3.10.1/jszip.min.js');
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const read = async p => (await zip.file(p)?.async('string')) || '';
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const tags = (d, n) => [...d.getElementsByTagNameNS('*', n)];
+  const path = (from, href) => decodeURIComponent(new URL(href.split('#')[0], 'http://z/' + from).pathname.slice(1));
+  if (tags(xml(await read('META-INF/encryption.xml')), 'EncryptionMethod').some(m => !/embedding|#RC$/.test(m.getAttribute('Algorithm'))))
+    throw nice('Ye EPUB DRM se locked hai, isliye yahan nahi khul sakti.');
+  const opfPath = tags(xml(await read('META-INF/container.xml')), 'rootfile')[0].getAttribute('full-path');
+  const opf = xml(await read(opfPath)), items = {}, toc = {};
+  tags(opf, 'item').forEach(i => items[i.getAttribute('id')] = { p: path(opfPath, i.getAttribute('href')), type: i.getAttribute('media-type'), props: (i.getAttribute('properties') || '').split(' ') });
+  const addToc = (from, href, label) => { if (!href) return; const k = path(from, href); label = (label || '').replace(/\s+/g, ' ').trim(); if (label) toc[k] ||= label; };
+  for (const it of Object.values(items)) {
+    if (it.props.includes('nav')) tags(xml(await read(it.p)), 'a').forEach(a => addToc(it.p, a.getAttribute('href'), a.textContent));
+    if (it.type === 'application/x-dtbncx+xml') tags(xml(await read(it.p)), 'navPoint').forEach(n => addToc(it.p, tags(n, 'content')[0]?.getAttribute('src'), tags(n, 'text')[0]?.textContent));
+  }
+  const BLOCK = /^(p|div|section|article|main|body|h[1-6]|ul|ol|li|dl|dt|dd|blockquote|pre|figure|figcaption|table|tbody|thead|tr|td|th|header|footer|aside|nav|center|hr)$/;
+  function extract(body, from) {
+    const out = []; let x = '', s = [], type = 'p';
+    const flush = () => { const t = x.trimEnd(); if (t) out.push({ t: type, x: t, ...(s.length && { s }) }); x = ''; s = []; };
+    const walk = node => {
+      for (const n of node.childNodes) {
+        if (n.nodeType === 3 || n.nodeType === 4) { let v = n.nodeValue.replace(/\s+/g, ' '); if (!x || /[ \n]$/.test(x)) v = v.replace(/^ /, ''); x += v; continue; }
+        if (n.nodeType !== 1) continue;
+        const tag = n.localName.toLowerCase();
+        if (tag === 'script' || tag === 'style') continue;
+        if (tag === 'img' || tag === 'image') { const src = n.getAttribute('src') || n.getAttribute('xlink:href') || n.getAttribute('href'); if (src && !/^(data|https?):/.test(src)) { flush(); out.push({ t: 'img', p: path(from, src) }); } }
+        else if (tag === 'br') x += '\n';
+        else if (BLOCK.test(tag)) { flush(); const was = type; type = /^h\d$/.test(tag) ? 'h' : tag === 'blockquote' || was === 'q' ? 'q' : tag === 'pre' ? 'pre' : 'p'; walk(n); flush(); type = was; }
+        else { const a = x.length; walk(n); const st = /^(em|i|cite)$/.test(tag) ? 'i' : /^(strong|b)$/.test(tag) ? 'b' : ''; if (st && x.length > a) s.push([a, x.length, st]); }
+      }
+    };
+    walk(body); flush(); return out;
+  }
+  const chapters = []; let imgBytes = 0;
+  for (const ref of tags(opf, 'itemref')) {
+    const it = items[ref.getAttribute('idref')]; if (!it) continue;
+    const src = await read(it.p);
+    let doc = new DOMParser().parseFromString(src, 'application/xhtml+xml');
+    if (doc.getElementsByTagName('parsererror').length) doc = new DOMParser().parseFromString(src, 'text/html');
+    const body = doc.getElementsByTagName('body')[0]; if (!body) continue;
+    const blocks = extract(body, it.p);
+    for (const b of blocks) if (b.t === 'img') {
+      const f = zip.file(b.p);
+      if (f && imgBytes < 20e6) { const data = await f.async('base64'), ext = b.p.split('.').pop().toLowerCase(); imgBytes += data.length; b.src = `data:image/${{ jpg: 'jpeg', svg: 'svg+xml' }[ext] || ext};base64,${data}`; }
+      delete b.p;
+    }
+    const clean = blocks.filter(b => b.t !== 'img' || b.src);
+    if (clean.length) chapters.push({ title: toc[it.p] || clean.find(b => b.t === 'h')?.x.slice(0, 80) || '', blocks: clean });
+  }
+  chapters.forEach((c, i) => c.title ||= 'Bhag ' + (i + 1));
+  const meta = n => tags(opf, n)[0]?.textContent.trim();
+  return { title: meta('title') || name, author: meta('creator') || '', chapters };
+}
+async function parsePdf(file, name, msg) {
+  await load(CDN + 'pdf.js/3.11.174/pdf.worker.min.js');
+  await load(CDN + 'pdf.js/3.11.174/pdf.min.js');
+  let pdf;
+  try { pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise; }
+  catch (e) { throw nice(e.name === 'PasswordException' ? 'Ye PDF password se locked hai.' : 'Ye PDF khul nahi payi.'); }
+  const chapters = []; let total = 0;
+  for (let n = 1; n <= pdf.numPages; n++) {
+    msg.textContent = `PDF padh raha hoon… ${n}/${pdf.numPages}`;
+    const { items } = await (await pdf.getPage(n)).getTextContent();
+    const lines = []; let line;
+    for (const it of items) {
+      if (!('str' in it)) continue;
+      const y = it.transform[5], h = it.height || Math.abs(it.transform[3]) || 10;
+      if (!line || Math.abs(y - line.y) > h * .5) lines.push(line = { y, h, x: '' });
+      line.x += it.str;
+    }
+    const rows = lines.filter(l => l.x.trim() && !/^\s*\d{1,4}\s*$/.test(l.x));
+    const long = Math.max(0, ...rows.map(l => l.x.length)), paras = [''];
+    rows.forEach((l, i) => {
+      const was = rows[i - 1];
+      if (was && (Math.abs(was.y - l.y) > was.h * 1.9 || (was.x.length < long * .75 && /[.!?।:"”]\s*$/.test(was.x)))) paras.push('');
+      paras[paras.length - 1] += ' ' + l.x;
+    });
+    if ((n - 1) % 10 === 0) chapters.push({ title: `PDF page ${n}–${Math.min(n + 9, pdf.numPages)}`, blocks: [] });
+    for (let p of paras) if ((p = p.replace(/\s+/g, ' ').trim())) { total += p.length; chapters[chapters.length - 1].blocks.push({ t: 'p', x: p }); }
+  }
+  if (total < 100) throw nice('Is PDF mein text nahi mila. Scan ki hui (photo wali) PDF abhi nahi padhi ja sakti.');
+  const info = await pdf.getMetadata().catch(() => null);
+  return { title: name, author: info?.info?.Author || '', chapters };
+}
+
+/* ---------- reader ---------- */
+const zoom = { k: 1, x: 0, y: 0 };
+function applyZoom() {
+  const W = view.clientWidth, H = view.clientHeight;
+  zoom.x = Math.min(0, Math.max(W - W * zoom.k, zoom.x));
+  zoom.y = Math.min(0, Math.max(H - H * zoom.k, zoom.y));
+  view.style.transformOrigin = '0 0';
+  view.style.transform = zoom.k > 1 ? `translate(${zoom.x}px,${zoom.y}px) scale(${zoom.k})` : '';
+  $('#unzoom').hidden = zoom.k <= 1;
+}
+const resetZoom = () => { Object.assign(zoom, { k: 1, x: 0, y: 0 }); applyZoom(); };
+const topOfPage = () => { zoom.x = zoom.y = 0; applyZoom(); };
+const FONTS = { lit: "Literata,'Noto Serif Devanagari',Georgia,serif", tiro: "'Tiro Devanagari Hindi',Literata,serif", hind: "Hind,system-ui,sans-serif" };
+const words = s => s ? s.trim().split(/\s+/).length : 0;
+// one dark/light state for the whole app; follows the device until the reader chooses
+function isDark() {
+  if (prefs.mode) return prefs.mode === 'dark';
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function applyMode() {
+  const dark = isDark();
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  reader.dataset.rt = dark ? prefs.night || 'night' : prefs.day || 'paper';
+  document.querySelectorAll('button.mode').forEach(b => b.ariaLabel = b.title = dark ? 'Light mode' : 'Dark mode');
+}
+function setMode(mode) {
+  prefs.mode = mode; keep('prefs', prefs);
+  try { localStorage.setItem('panna-mode', mode); } catch {}
+  applyMode();
+}
+function applyPrefs() {
+  applyMode();
+  $('#ear').hidden = !curlOn();
+  flow.style.setProperty('--bf', FONTS[prefs.font]); flow.style.setProperty('--fs', prefs.fs + 'px'); flow.style.setProperty('--lh', prefs.lh);
+}
+async function openBook(id) {
+  const meta = allBooks().find(b => b.id === id);
+  const content = id === SAMPLE.meta.id ? SAMPLE.content : await kv('get', 'c:' + id).catch(() => null);
+  if (!meta || !content) return;
+  const st = states[id] ||= { c: 0, b: 0, f: 0, pct: 0, u: 0 };
+  st.marks ||= []; st.hl ||= []; st.last = Date.now(); keep('states', states);
+  const wc = content.chapters.map(c => c.blocks.map(b => words(b.x))), cw = wc.map(sum);
+  endCurl(); resetZoom(); stopTTS(); chat = []; quote = '';
+  R = { id, meta, ch: content.chapters, st, wc, cw, total: sum(cw) || 1, page: 0, pages: 1 };
+  $('#home').hidden = true; reader.hidden = false; reader.classList.remove('zen'); closeSide();
+  applyPrefs();
+  showChapter(Math.min(st.c, R.ch.length - 1), { b: st.b, f: st.f });
+}
+function goHome() {
+  if (!R) return;
+  endCurl(); resetZoom(); stopTTS(); closeSide(); hidePop();
+  clearTimeout(timers[R.id]); if (R.st.u) push(R.id, R.st); push('stats', stats);
+  R = null; reader.hidden = true; $('#home').hidden = false; renderHome();
+}
+function paint(n, b, i) {
+  const hl = R.st.hl.filter(h => h.c === R.c).flatMap(h => h.parts.filter(p => p.b === i).map(p => ({ ...p, h })));
+  const L = b.x.length, cuts = new Set([0, L]);
+  [...(b.s || []).flatMap(s => [s[0], s[1]]), ...hl.flatMap(p => [p.s, p.e])].forEach(v => v > 0 && v < L && cuts.add(v));
+  const at = [...cuts].sort((a, z) => a - z);
+  n.replaceChildren(...at.slice(1).map((z, k) => {
+    const a = at[k]; let node = document.createTextNode(b.x.slice(a, z));
+    for (const [s, e, t] of b.s || []) if (s <= a && e >= z) node = el(t === 'i' ? 'em' : 'strong', {}, node);
+    const p = hl.find(p => p.s <= a && p.e >= z);
+    if (p) { node = el('mark', { className: p.h.col }, node); node.dataset.id = p.h.id; }
+    return node;
+  }));
+}
+function showChapter(c, anchor) {
+  R.c = c; R.anchor = anchor; hidePop(); topOfPage();
+  flow.replaceChildren(...R.ch[c].blocks.map((b, i) => {
+    const n = el({ h: 'h3', q: 'blockquote', pre: 'pre', img: 'img' }[b.t] || 'p');
+    n.dataset.i = i;
+    if (b.t === 'img') { n.alt = 'Kitab ka chitra'; n.onload = relayout; n.src = b.src; } else paint(n, b, i);
+    return n;
+  }));
+  layout();
+}
+const rects = n => { const r = document.createRange(); r.selectNodeContents(n); const a = r.getClientRects(); return a.length ? a : n.getClientRects(); };
+function cols(n) {
+  const a = rects(n); if (!a.length) return [0, 0];
+  const base = flow.getBoundingClientRect().left, at = r => Math.max(0, Math.floor(((r.left - base) / zoom.k + 3) / (R.W + GAP)));
+  return [at(a[0]), at(a[a.length - 1])];
+}
+const pageOf = a => { const n = flow.children[Math.min(a.b, flow.children.length - 1)]; if (!n) return 0; const [f, l] = cols(n); return f + Math.floor(a.f * (l - f + 1) + 1e-6); };
+function layout() {
+  const W = view.clientWidth, H = view.clientHeight; if (!R || !W || !H) return;
+  R.W = W;
+  Object.assign(flow.style, { width: W + 'px', height: H + 'px', columnWidth: W + 'px', columnGap: GAP + 'px', transform: 'none' });
+  flow.style.setProperty('--ph', Math.floor(H * .85) + 'px');
+  R.pages = flow.lastElementChild ? cols(flow.lastElementChild)[1] + 1 : 1;
+  show(Math.min(pageOf(R.anchor), R.pages - 1));
+}
+const relayout = () => { if (R) layout(); };
+function show(p) { R.page = p; flow.style.transform = `translateX(${-p * (R.W + GAP)}px)`; view.scrollLeft = 0; status(); }
+function progress() {
+  if (R.c === R.ch.length - 1 && R.page >= R.pages - 1) return 1;
+  const a = R.anchor;
+  return Math.min(1, (sum(R.cw.slice(0, R.c)) + sum(R.wc[R.c].slice(0, a.b)) + (R.wc[R.c][a.b] || 0) * a.f) / R.total);
+}
+function status() {
+  const p = progress();
+  $('#rtitle').textContent = R.meta.title;
+  $('#info').textContent = `${Math.round(p * 100)}% · panna ${R.page + 1}/${R.pages} · ~${Math.ceil(R.total * (1 - p) / 200)} min baaki · ${R.ch[R.c].title}`;
+  $('#slider').max = R.pages - 1; $('#slider').value = R.page;
+  $('#bm').setAttribute('aria-pressed', R.st.marks.some(m => m.c === R.c && pageOf(m) === R.page));
+}
+function persist() {
+  const id = R.id, s = R.st;
+  Object.assign(s, { c: R.c, b: R.anchor.b, f: R.anchor.f, pct: progress(), last: Date.now(), u: Date.now() });
+  states[id] = s; keep('states', states);
+  clearTimeout(timers[id]); timers[id] = setTimeout(() => push(id, s), 1500);
+  status();
+}
+function turnTo(p) {
+  show(p); hidePop(); topOfPage();
+  const k = flow.children; let lo = 0, hi = k.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cols(k[m])[1] >= p) hi = m; else lo = m + 1; }
+  const [f, l] = cols(k[lo]);
+  R.anchor = { b: lo, f: Math.max(0, p - f) / (l - f + 1) };
+  persist();
+}
+function next() { if (R.page < R.pages - 1) turnTo(R.page + 1); else if (R.c < R.ch.length - 1) { showChapter(R.c + 1, { b: 0, f: 0 }); persist(); } else return false; return true; }
+function prev() { if (R.page > 0) turnTo(R.page - 1); else if (R.c > 0) { showChapter(R.c - 1, { b: R.ch[R.c - 1].blocks.length - 1, f: .999 }); turnTo(R.page); } else return false; return true; }
+function jump(c, a, id) {
+  endCurl(); stopTTS(); closeSide(); showChapter(c, { b: a.b, f: a.f });
+  const m = id && flow.querySelector(`mark[data-id="${CSS.escape(id)}"]`);
+  turnTo(m ? cols(m)[0] : R.page);
+}
+function toggleMark() {
+  const i = R.st.marks.findIndex(m => m.c === R.c && pageOf(m) === R.page);
+  if (i >= 0) R.st.marks.splice(i, 1);
+  else R.st.marks.push({ c: R.c, b: R.anchor.b, f: R.anchor.f, text: (R.ch[R.c].blocks[R.anchor.b]?.x || 'Chitra').slice(0, 90) });
+  persist();
+}
+
+/* ---------- side panel ---------- */
+let tab = 'toc', chat = [], quote = '', sample = null, ctl = null;
+function openSide(t) { tab = t; side.hidden = false; hidePop(); drawSide(); }
+function closeSide() { side.hidden = true; ctl?.abort(); }
+const item = (text, go, del) => el('div', { className: 'item' }, el('button', { textContent: text, onclick: go }), del && el('button', { textContent: '✕', ariaLabel: 'Hatao', onclick: del }));
+const empty = t => el('p', { textContent: t });
+function drawSide() {
+  if (!R || side.hidden) return;
+  const T = (id, label) => el('button', { textContent: label, ariaPressed: String(tab === id), onclick: () => openSide(id) });
+  const tabs = tab === 'aa' ? [el('b', { textContent: 'Font aur rang' })] : tab === 'ask' ? [el('b', { textContent: 'Claude se poochho' })] : [T('toc', 'Chapters'), T('bm', 'Bookmarks'), T('hl', 'Highlights')];
+  $('#sidehead').replaceChildren(...tabs, el('button', { textContent: 'Band', onclick: closeSide }));
+  const body = $('#sidebody'); body.replaceChildren();
+  if (tab === 'toc') body.append(...R.ch.map((c, i) => item((i === R.c ? '▸ ' : '') + c.title, () => jump(i, { b: 0, f: 0 }))));
+  if (tab === 'bm') body.append(...(R.st.marks.length ? R.st.marks.map((m, i) => item(`${R.ch[m.c]?.title}\n${m.text}`, () => jump(m.c, m), () => { R.st.marks.splice(i, 1); persist(); drawSide(); })) : [empty('Upar ribbon wale button se is panne ko bookmark karo.')]));
+  if (tab === 'hl') body.append(...(R.st.hl.length ? R.st.hl.map((h, i) => item(h.text + (h.note ? '\nNote: ' + h.note : ''), () => jump(h.c, { b: h.parts[0].b, f: 0 }, h.id), () => removeHl(i))) : [empty('Kisi line ko select karke rang chuno, wo yahan dikhegi.')]));
+  if (tab === 'aa') {
+    const set = (k, v) => {
+      if (k === 'rt') { const dark = v === 'night' || v === 'black'; prefs[dark ? 'night' : 'day'] = v; setMode(dark ? 'dark' : 'light'); }
+      else { prefs[k] = v; keep('prefs', prefs); }
+      applyPrefs(); relayout(); drawSide();
+    };
+    const opts = (label, k, list) => el('div', { className: 'set' }, el('div', { textContent: label }), el('div', { className: 'row' }, ...list.map(([v, t]) => el('button', { textContent: t, ariaPressed: String((k === 'rt' ? reader.dataset.rt : k === 'turn' ? (curlOn() ? 'curl' : 'none') : prefs[k]) === v), onclick: () => set(k, v) }))));
+    body.append(opts('Rang', 'rt', [['paper', 'Kagaz'], ['sepia', 'Sepia'], ['night', 'Raat'], ['black', 'Kaala']]),
+      opts('Font', 'font', [['lit', 'Kitabi'], ['tiro', 'Sahityik'], ['hind', 'Saaf']]),
+      el('div', { className: 'set' }, el('div', { textContent: `Akshar ka size: ${prefs.fs}` }), el('div', { className: 'row' },
+        el('button', { textContent: 'A−', onclick: () => set('fs', Math.max(14, prefs.fs - 1)) }), el('button', { textContent: 'A+', onclick: () => set('fs', Math.min(32, prefs.fs + 1)) }))),
+      opts('Lines ke beech jagah', 'lh', [[1.5, 'Kam'], [1.7, 'Theek'], [2, 'Zyada']]),
+      opts('Panna palatna', 'turn', [['curl', 'Curl flip'], ['none', 'Seedha']]));
+  }
+  if (tab === 'ask') drawAsk(body);
+}
+
+/* ---------- Claude ---------- */
+const ERR = { rate_limited: 'Abhi bahut sawaal ho gaye. Thodi der baad try karo.', not_granted: 'Aapne Claude ki permission nahi di, isliye jawab nahi aa sakta.', session_expired: 'Dobara sign in karke try karo.', refused: 'Claude is par jawab nahi de sakta. Sawaal badal kar poochho.' };
+function drawAsk(body) {
+  if (quote) body.append(el('p', { className: 'q', textContent: quote.length > 300 ? quote.slice(0, 300) + '…' : quote }));
+  body.append(...chat.map(m => el('div', { className: m.role === 'user' ? 'me' : 'ans', textContent: m.show })));
+  if (!chat.length) body.append(empty('Koi line select karke "Samjhao" dabao, ya neeche se poochho.'));
+  const input = el('input', { type: 'text', id: 'q', placeholder: 'Apna sawaal likho', ariaLabel: 'Sawaal' });
+  const go = () => { const v = input.value.trim(); if (v) send(v, v + (chat.length ? '' : '\n\nIs panne ka text:\n"""' + pageText() + '"""')); };
+  input.onkeydown = e => e.key === 'Enter' && go();
+  body.append(el('div', { className: 'row', style: 'margin-top:14px' }, input, el('button', { textContent: 'Poochho', onclick: go })),
+    el('div', { className: 'row', style: 'margin-top:8px' }, el('button', { textContent: 'Is chapter ka saar', onclick: () => send('Is chapter ka saar', 'Is chapter ka saar 5 chhote points mein do:\n"""' + R.ch[R.c].blocks.map(b => b.x || '').join('\n').slice(0, 24000) + '"""') })));
+}
+const pageText = () => [...flow.children].filter(n => { const [f, l] = cols(n); return f <= R.page && l >= R.page; }).map(n => n.textContent).join('\n').slice(0, 6000);
+async function send(show_, content) {
+  if (!sample) return;
+  ctl?.abort(); const me = ctl = new AbortController();
+  if (!chat.length) content = `Tum ek reading companion ho. Jawab saral Hinglish (Roman script Hindi) mein do, seedha aur chhota (150 shabd tak). Markdown headings ya bold mat lagao.\nKitab: "${R.meta.title}" ${R.meta.author || ''}\nChapter: ${R.ch[R.c].title}\n\n${content}`;
+  const a = { role: 'assistant', content: '(jawab nahi mila)', show: 'Soch raha hoon…' };
+  chat.push({ role: 'user', content, show: show_ }, a);
+  const mine = chat; drawSide();
+  try {
+    const res = await sample(mine.slice(0, -1).map(({ role, content }) => ({ role, content })), { signal: me.signal, cache: false, onText: ({ text }) => { a.show = text.replace(/\*\*/g, ''); if (chat === mine && tab === 'ask') drawSide(); } });
+    a.content = res.text; a.show = res.text.replace(/\*\*/g, '');
+  } catch (e) { a.show = e.text || (e.code === 'cancelled' ? 'Rok diya.' : ERR[e.code] || 'Jawab nahi mil paya. Dobara try karo.'); if (e.text) a.content = e.text; }
+  if (chat === mine && tab === 'ask') drawSide();
+}
+
+/* ---------- selection, highlights, notes ---------- */
+let sel = null, selT;
+function hidePop() { pop.hidden = true; sel = null; }
+function showPop(rect, ...btns) {
+  pop.replaceChildren(...btns.filter(Boolean)); pop.hidden = false;
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(10, Math.min(innerWidth - w - 10, rect.left + rect.width / 2 - w / 2)) + 'px';
+  pop.style.top = (rect.bottom + h + 16 < innerHeight ? rect.bottom + 12 : Math.max(10, rect.top - h - 12)) + 'px';
+}
+function removeHl(i) { R.st.hl.splice(i, 1); persist(); showChapter(R.c, R.anchor); drawSide(); }
+function addHl(col_) {
+  const h = { id: Date.now().toString(36), c: R.c, parts: sel.parts, col: col_, note: '', text: sel.text.slice(0, 300) };
+  R.st.hl.push(h);
+  h.parts.forEach(p => paint(flow.children[p.b], R.ch[R.c].blocks[p.b], p.b));
+  getSelection().removeAllRanges(); hidePop(); persist();
+  return h;
+}
+function editNote(h) {
+  const t = el('textarea', { rows: 4, value: h.note, placeholder: 'Apna note likho' });
+  dlg.replaceChildren(el('h2', { textContent: 'Note' }), el('p', { textContent: h.text }), t,
+    el('div', { className: 'row end' }, el('button', { textContent: 'Rehne do', onclick: () => dlg.close() }),
+      el('button', { className: 'pri', textContent: 'Note save karo', onclick: () => { h.note = t.value.trim(); persist(); dlg.close(); } })));
+  dlg.showModal();
+}
+function checkSel() {
+  const s = getSelection();
+  if (!R || !s.rangeCount || s.isCollapsed) { if (sel) hidePop(); return; }
+  const r = s.getRangeAt(0); if (!flow.contains(r.commonAncestorContainer)) return;
+  const off = (n, node, o) => { const x = document.createRange(); x.selectNodeContents(n); x.setEnd(node, o); return x.toString().length; };
+  const parts = [];
+  for (const n of flow.children) {
+    if (n.tagName === 'IMG' || !r.intersectsNode(n)) continue;
+    const a = n.contains(r.startContainer) ? off(n, r.startContainer, r.startOffset) : 0;
+    const z = n.contains(r.endContainer) ? off(n, r.endContainer, r.endOffset) : n.textContent.length;
+    if (z > a) parts.push({ b: +n.dataset.i, s: a, e: z });
+  }
+  const text = s.toString().trim(); if (!parts.length || !text) return;
+  sel = { parts, text };
+  showPop(r.getBoundingClientRect(),
+    ...[['y', 'Peela'], ['g', 'Hara'], ['p', 'Gulabi']].map(([c, name]) => el('button', { className: 'dot ' + c, ariaLabel: name + ' highlight', onclick: () => addHl(c) })),
+    el('button', { textContent: 'Note', onclick: () => editNote(addHl('y')) }),
+    sample && el('button', { className: 'pri', textContent: 'Samjhao', onclick: () => {
+      const block = R.ch[R.c].blocks[sel.parts[0].b].x || '';
+      quote = sel.text.slice(0, 2000); chat = []; getSelection().removeAllRanges(); openSide('ask');
+      send('Iska matlab samjhao', `Is hisse ka matlab samjhao aur mushkil shabdon ke arth bhi batao.\nChuna hua hissa: """${quote}"""\nAas-paas ka paragraph: """${block.slice(0, 2000)}"""`);
+    } }),
+    el('button', { textContent: 'Copy', onclick: () => { navigator.clipboard?.writeText(sel.text).then(() => { hidePop(); $('#info').textContent = 'Copy ho gaya'; }).catch(() => {}); } }));
+}
+function markMenu(m) {
+  const i = R.st.hl.findIndex(h => h.id === m.dataset.id); if (i < 0) return;
+  showPop(m.getBoundingClientRect(), el('button', { textContent: R.st.hl[i].note ? 'Note dekho' : 'Note likho', onclick: () => { const h = R.st.hl[i]; hidePop(); editNote(h); } }),
+    el('button', { textContent: 'Highlight hatao', onclick: () => removeHl(i) }));
+}
+
+/* ---------- read aloud ---------- */
+let speaking = 0, utterances = [];
+function stopTTS() {
+  speaking = 0; window.speechSynthesis?.cancel(); utterances = [];
+  flow.querySelector('.say')?.classList.remove('say'); $('#tts').textContent = 'Suno';
+}
+function say(i, token) {
+  if (token !== speaking || !R) return;
+  const blocks = R.ch[R.c].blocks;
+  if (i >= blocks.length) { if (R.c >= R.ch.length - 1) return stopTTS(); showChapter(R.c + 1, { b: 0, f: 0 }); persist(); return say(0, token); }
+  const text = blocks[i].x; if (!text) return say(i + 1, token);
+  const n = flow.children[i];
+  flow.querySelector('.say')?.classList.remove('say'); n.classList.add('say');
+  const [f, l] = cols(n); if (f === R.page + 1) flip(1); else if (f > R.page || l < R.page) turnTo(f);
+  const lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find(v => v.lang.replace('_', '-') === lang) || voices.find(v => v.lang.startsWith(lang.slice(0, 2)));
+  utterances = (text.match(/[^.!?।]{1,180}([.!?।]+["”]?|\s|$)\s*/g) || [text]).map(c => Object.assign(new SpeechSynthesisUtterance(c), { lang, ...(voice && { voice }) }));
+  utterances[utterances.length - 1].onend = () => say(i + 1, token);
+  utterances.forEach(u => { u.onerror = e => { if (token === speaking && !/interrupted|canceled/.test(e.error)) { stopTTS(); $('#info').textContent = 'Is device par awaaz nahi chal payi.'; } }; speechSynthesis.speak(u); });
+}
+
+/* ---------- page curl ---------- */
+let curl = null;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const curlOn = () => (prefs.turn || (reduced.matches ? 'none' : 'curl')) === 'curl';
+const endCurl = () => curl?.finish();
+function pageBox() {
+  const s = stage.getBoundingClientRect(), v = view.getBoundingClientRect(), left = Math.max(s.left, v.left - 22);
+  return { left, top: s.top, width: Math.min(s.right, v.right + 22) - left, height: s.height };
+}
+function snapshot(box) {
+  const v = view.getBoundingClientRect(), copy = flow.cloneNode(true);
+  copy.removeAttribute('id');
+  const win = el('div', { className: 'win' }, copy);
+  Object.assign(win.style, { left: v.left - box.left + 'px', top: v.top - box.top + 'px', width: v.width + 'px', height: v.height + 'px' });
+  return el('div', { className: 'face' }, win);
+}
+// the part of a polygon that lies on one side of the fold line
+function half(pts, m, n, side) {
+  const d = p => side * ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1]), out = [];
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length], da = d(a), db = d(b);
+    if (da >= 0) out.push(a);
+    if (da >= 0 !== db >= 0) out.push([a[0] + (b[0] - a[0]) * da / (da - db), a[1] + (b[1] - a[1]) * da / (da - db)]);
+  });
+  return out;
+}
+const shape = pts => `polygon(${pts.length > 2 ? pts.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(',') : '0 0,0 0,0 0'})`;
+const pull = (p, o, r) => { const d = Math.hypot(p[0] - o[0], p[1] - o[1]); return d > r ? [o[0] + (p[0] - o[0]) * r / d, o[1] + (p[1] - o[1]) * r / d] : p; };
+
+// dir 1 turns to the next page, -1 brings the previous page back. The real page changes at once;
+// the curling sheet is a copy drawn on top, so the reader's state is never half-way.
+function startCurl(dir, fromTop) {
+  endCurl();
+  const box = pageBox(), W = box.width, H = box.height, cy = fromTop ? 0 : H, lift = fromTop ? 1 : -1;
+  const before = { c: R.c, page: R.page, anchor: { ...R.anchor } };
+  const old = snapshot(box);
+  if (!(dir > 0 ? next() : prev())) return null;
+  const front = dir > 0 ? old : snapshot(box), flap = front.cloneNode(true);
+  const cast = el('div'), gloss = el('div', { className: 'shade' });
+  flap.classList.add('flap'); flap.append(gloss);
+  const layer = el('div', { id: 'curl' }, dir < 0 && old, front, cast, el('div', { className: 'lift' }, flap));
+  Object.assign(layer.style, { left: box.left - stage.getBoundingClientRect().left + 'px', width: W + 'px', height: H + 'px' });
+  const corner = [W, cy], turned = [-W, cy], rect = [[0, 0], [W, 0], [W, H], [0, H]];
+  let at, raf = 0, undo = false;
+  function draw(point) {
+    // the sheet is bound at x = 0, so its corner cannot travel farther than the paper reaches
+    const p = at = pull(pull(point, [0, cy], W), [0, H - cy], Math.hypot(W, H));
+    const dx = p[0] - W, dy = p[1] - cy, len = Math.hypot(dx, dy);
+    if (len < 1) { front.style.clipPath = shape(rect); flap.style.clipPath = cast.style.clipPath = shape([]); return; }
+    const n = [dx / len, dy / len], m = [(W + p[0]) / 2, (cy + p[1]) / 2], folded = half(rect, m, n, -1);
+    front.style.clipPath = shape(half(rect, m, n, 1));
+    flap.style.clipPath = cast.style.clipPath = shape(folded);
+    const k = 2 * (m[0] * n[0] + m[1] * n[1]);
+    flap.style.transform = `matrix(${1 - 2 * n[0] * n[0]},${-2 * n[0] * n[1]},${-2 * n[0] * n[1]},${1 - 2 * n[1] * n[1]},${k * n[0]},${k * n[1]})`;
+    const angle = Math.atan2(-n[0], n[1]), long = W * Math.abs(n[0]) + H * Math.abs(n[1]);
+    const t = long / 2 - ((m[0] - W / 2) * n[0] + (m[1] - H / 2) * n[1]);
+    cast.style.background = `linear-gradient(${angle}rad,rgba(0,0,0,.32) ${t}px,rgba(0,0,0,.1) ${t + 18}px,transparent ${t + 52}px)`;
+    gloss.style.background = `linear-gradient(${angle}rad,rgba(0,0,0,.2) ${t}px,var(--gloss) ${t + 22}px,transparent ${t + 70}px,rgba(0,0,0,.1) ${t + 230}px)`;
+  }
+  function finish() {
+    cancelAnimationFrame(raf); layer.remove();
+    if (curl === me) curl = null;
+    if (!undo) return;
+    undo = false;
+    if (R.c !== before.c) showChapter(before.c, before.anchor); else show(before.page);
+    R.anchor = before.anchor; persist();
+  }
+  function run(to, ms) {
+    const from = at, t0 = performance.now(), arc = Math.abs(to[0] - from[0]) / (2 * W) * H * .16;
+    cancelAnimationFrame(raf);
+    const tick = now => {
+      const x = Math.min(1, Math.max(0, (now - t0) / ms)), e = x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
+      draw([from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e + lift * Math.sin(Math.PI * e) * arc]);
+      if (x < 1) raf = requestAnimationFrame(tick); else finish();
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  const me = curl = {
+    finish,
+    play: () => run(dir > 0 ? turned : corner, 560),
+    follow(dx, dy) {
+      const x = Math.min(W, dir > 0 ? W + dx * 1.7 : -W + dx * 1.9);
+      draw([x, cy + lift * Math.min(H * .08, (W - x) * .15) + dy * .4]);
+    },
+    release(go) {
+      undo = !go;
+      const to = (dir > 0) === go ? turned : corner;
+      run(to, 130 + 340 * Math.abs(to[0] - at[0]) / (2 * W));
+    }
+  };
+  draw(dir > 0 ? corner : turned);
+  stage.append(layer);
+  return me;
+}
+function flip(dir) {
+  if (!R) return;
+  if (!curlOn() || zoom.k > 1) { dir > 0 ? next() : prev(); return; }
+  startCurl(dir)?.play();
+}
+
+/* ---------- events ---------- */
+$('#add').onclick = openAdd;
+[5, 10, 15, 20, 30, 45, 60].forEach(m => $('#goal').append(el('option', { value: m, textContent: m + ' min' })));
+$('#goal').onchange = e => { stats.goal = +e.target.value; keep('stats', stats); push('stats', stats); renderHome(); };
+$('#back').onclick = goHome;
+$('#toc').onclick = () => openSide('toc');
+$('#aa').onclick = () => openSide('aa');
+$('#askbtn').onclick = () => { quote = ''; openSide('ask'); };
+$('#bm').onclick = toggleMark;
+$('#prev').onclick = () => { stopTTS(); flip(-1); };
+$('#next').onclick = () => { stopTTS(); flip(1); };
+$('#slider').oninput = e => { stopTTS(); endCurl(); turnTo(+e.target.value); };
+$('#tts').hidden = !window.speechSynthesis;
+$('#tts').onclick = () => { if (speaking) return stopTTS(); speechSynthesis.cancel(); speaking = Date.now(); $('#tts').textContent = 'Roko'; say(R.anchor.b, speaking); };
+pop.onpointerdown = e => e.preventDefault();
+document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(checkSel, 300); });
+
+// a finger (or the mouse, from a page corner) drags the sheet; letting go finishes or drops the turn
+let drag = null, swiped = false;
+function dragStart(x, y) { drag = { x, y, lx: x, lt: performance.now(), speed: 0, on: false }; swiped = false; }
+function dragMove(x, y) {
+  if (!drag) return;
+  const dx = x - drag.x, dy = y - drag.y, now = performance.now();
+  if (!drag.on) {
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.5) return void (drag = null);
+    if (Math.abs(dx) < 12) return;
+    if (String(getSelection())) return void (drag = null);
+    drag.on = swiped = true; drag.dir = dx < 0 ? 1 : -1; stopTTS(); hidePop();
+    stage.setPointerCapture(drag.id);
+    if (curlOn()) { const b = pageBox(); drag.curl = startCurl(drag.dir, drag.y < b.top + b.height / 2); }
+  }
+  drag.speed = (x - drag.lx) / Math.max(8, now - drag.lt); drag.lx = x; drag.lt = now; drag.dx = dx;
+  drag.curl?.follow(dx, dy);
+}
+function dragEnd(dropped) {
+  const d = drag; drag = null;
+  if (!d?.on) return;
+  const flick = performance.now() - d.lt < 100 && -d.speed * d.dir > .35;
+  const go = !dropped && d.dx * d.dir < 0 && (Math.abs(d.dx) > 70 || flick);
+  if (d.curl) d.curl.release(go);
+  else if (go && !curlOn()) d.dir > 0 ? next() : prev();
+}
+// two fingers zoom; once zoomed, one finger moves the page around instead of turning it
+const fingers = new Map();
+let pinch = null, pan = null;
+const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+const frame = () => { const s = stage.getBoundingClientRect(); return [s.left + view.offsetLeft, s.top + view.offsetTop]; };
+stage.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') {
+    if (e.isPrimary) { fingers.clear(); pinch = null; }
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 2) {
+      dragEnd(true); endCurl(); hidePop(); pan = null; swiped = true;
+      for (const id of fingers.keys()) stage.setPointerCapture(id);
+      const at = spread(), [ox, oy] = frame();
+      pinch = { d: at.d, k: zoom.k, cx: (at.x - ox - zoom.x) / zoom.k, cy: (at.y - oy - zoom.y) / zoom.k };
+    }
+    if (fingers.size > 1) return;
+  }
+  if (zoom.k > 1) {
+    swiped = false;
+    if (!String(getSelection())) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+    return;
+  }
+  if (e.pointerType === 'mouse') {
+    const b = pageBox(), fromSide = Math.min(e.clientX - b.left, b.left + b.width - e.clientX), fromEnd = Math.min(e.clientY - b.top, b.top + b.height - e.clientY);
+    if (e.button || fromSide > 90 || fromEnd > 90) return;
+    e.preventDefault(); stage.setPointerCapture(e.pointerId);
+  } else if (String(getSelection())) return;
+  dragStart(e.clientX, e.clientY); drag.id = e.pointerId;
+});
+stage.addEventListener('pointermove', e => {
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch) {
+    if (fingers.size < 2) return;
+    const at = spread(), [ox, oy] = frame();
+    zoom.k = Math.min(4, Math.max(1, pinch.k * at.d / pinch.d));
+    zoom.x = at.x - ox - pinch.cx * zoom.k; zoom.y = at.y - oy - pinch.cy * zoom.k;
+    return applyZoom();
+  }
+  if (pan?.id === e.pointerId) {
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (!pan.on) {
+      if (Math.hypot(dx, dy) < 8 || String(getSelection())) return;
+      pan.on = swiped = true; hidePop(); stage.setPointerCapture(e.pointerId);
+    }
+    pan.x = e.clientX; pan.y = e.clientY; zoom.x += dx; zoom.y += dy;
+    return applyZoom();
+  }
+  if (drag?.id === e.pointerId) dragMove(e.clientX, e.clientY);
+});
+function release(e, dropped) {
+  fingers.delete(e.pointerId);
+  if (pinch) { if (!fingers.size) { pinch = null; if (zoom.k < 1.08) resetZoom(); } return; }
+  if (pan?.id === e.pointerId) pan = null;
+  else if (drag?.id === e.pointerId) dragEnd(dropped);
+}
+stage.addEventListener('pointerup', e => release(e, false));
+stage.addEventListener('pointercancel', e => release(e, true));
+stage.addEventListener('gesturestart', e => e.preventDefault());
+$('#unzoom').onclick = resetZoom;
+stage.onclick = e => {
+  if (swiped) return swiped = false;
+  if (String(getSelection())) return;
+  const m = e.target.closest('mark'); if (m) return markMenu(m);
+  if (!pop.hidden) return hidePop();
+  if (!side.hidden) return closeSide();
+  if (zoom.k > 1) return void reader.classList.toggle('zen');
+  const b = pageBox(), x = (e.clientX - b.left) / b.width;
+  if (x < .3) { stopTTS(); flip(-1); } else if (x > .7) { stopTTS(); flip(1); } else reader.classList.toggle('zen');
+};
+addEventListener('keydown', e => {
+  if (!R || dlg.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'Escape') return side.hidden ? goHome() : closeSide();
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); stopTTS(); flip(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stopTTS(); flip(-1); }
+});
+addEventListener('dragover', e => { e.preventDefault(); if (!R) document.body.classList.add('drag'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f && !R) importFile(f); });
+
+let resizeT, lastAct = Date.now(), ticks = 0;
+new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(() => { endCurl(); relayout(); applyZoom(); }, 80); }).observe(view);
+document.fonts?.addEventListener('loadingdone', relayout);
+const themeChanged = () => applyMode();
+document.querySelectorAll('button.mode').forEach(b => b.onclick = () => { setMode(isDark() ? 'light' : 'dark'); drawSide(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, () => lastAct = Date.now(), { passive: true }));
+setInterval(() => {
+  if (!R || document.hidden || (Date.now() - lastAct > 180000 && !speaking)) return;
+  const k = dayKey(new Date()); stats.days[k] = (stats.days[k] || 0) + 10; keep('stats', stats);
+  if (++ticks % 6 === 0) push('stats', stats);
+}, 10000);
+
+(async () => {
+  try { books = (await kv('get', 'books')) || []; states = (await kv('get', 'states')) || {}; Object.assign(stats, await kv('get', 'stats')); Object.assign(prefs, await kv('get', 'prefs')); } catch {}
+  if (prefs.rt) { const dark = prefs.rt === 'night' || prefs.rt === 'black'; prefs.mode = dark ? 'dark' : 'light'; prefs[dark ? 'night' : 'day'] = prefs.rt; delete prefs.rt; }
+  applyMode();
+  renderHome();
+  connect();
+  window.claude?.use?.('sample').then(s => { sample = s; $('#askbtn').hidden = !s; });
+})();
+</script>
+
+</body></html>
